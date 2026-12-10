@@ -38,13 +38,13 @@ POS·자사몰·외부몰이 같은 재고를 함께 쓴다. 주문이 들어오
 
 **불변식**: 어떤 메서드 호출 후에도 `quantity() >= 0`이다. 예외가 난 호출은 상태를 바꾸지 않는다.
 
-### `public Stock(int quantity)`
-초기 재고 수량으로 재고를 만든다.
+### `public Stock(long productId, int quantity)`
+상품 ID와 초기 재고 수량으로 재고를 만든다. 상품 ID는 002에서 추가했다.
 
 | 구분 | 내용 |
 |---|---|
 | 사전 조건 | `quantity >= 0` (0개짜리 재고는 허용) |
-| 사후 조건 | `quantity()`가 `quantity`를 반환한다 |
+| 사후 조건 | `productId()`가 `productId`를, `quantity()`가 `quantity`를 반환한다 |
 | 예외 | `quantity < 0` → `IllegalArgumentException` (STK-6) |
 
 ### `public void decrease(int quantity)`
@@ -70,6 +70,9 @@ POS·자사몰·외부몰이 같은 재고를 함께 쓴다. 주문이 들어오
 
 ### `public int quantity()`
 현재 재고 수량을 반환한다. 상태를 바꾸지 않는다.
+
+### `public long productId()`
+상품 ID를 반환한다.
 
 ### 구현 제약
 - Spring을 포함한 외부 라이브러리를 import하지 않는다 (JDK만 사용).

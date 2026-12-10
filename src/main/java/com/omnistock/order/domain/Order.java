@@ -2,12 +2,15 @@ package com.omnistock.order.domain;
 
 import com.omnistock.stock.domain.Stock;
 
-import java.util.*;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public class Order {
-    private List<OrderLine> lines = new ArrayList<>();
+    private final List<OrderLine> lines;
     private OrderStatus status;
 
     private Order(List<OrderLine> lines, OrderStatus status) {
@@ -32,7 +35,10 @@ public class Order {
 
         for (OrderLine line : lines) {
             if (found.get(line.productId()).quantity() < line.quantity()) {
-                throw new IllegalStateException("재고가 부족합니다.");
+                throw new IllegalStateException(
+                        "재고가 부족합니다. productId=" + line.productId()
+                                + ", 요청 수량=" + line.quantity()
+                                + ", 현재 재고=" + found.get(line.productId()).quantity());
             }
         }
 
@@ -66,7 +72,7 @@ public class Order {
 
         for (OrderLine line : lines) {
             if (!stockMap.containsKey(line.productId())) {
-                throw new IllegalArgumentException("존재하지 않는 상품입니다.");
+                throw new IllegalArgumentException("존재하지 않는 상품입니다. productId=" + line.productId());
             }
         }
 

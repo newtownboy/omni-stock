@@ -10,13 +10,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.Optional;
 
 @Service
 public class OrderService {
 
-    private OrderRepository orderRepository;
-    private StockRepository stockRepository;
+    private final OrderRepository orderRepository;
+    private final StockRepository stockRepository;
 
     public OrderService(OrderRepository orderRepository, StockRepository stockRepository) {
         this.orderRepository = orderRepository;
@@ -40,7 +39,7 @@ public class OrderService {
 
     @Transactional
     public void cancel(Long orderId) {
-        Order order = orderRepository.findById(orderId).orElseThrow(() -> new NoSuchElementException("주문이 존재하지 않습니다."));
+        Order order = orderRepository.findById(orderId).orElseThrow(() -> new NoSuchElementException("주문이 존재하지 않습니다. orderId=" + orderId));
 
         List<OrderLine> lines = order.lines();
 

@@ -163,4 +163,20 @@ class OrderTest {
             assertThat(stock2.quantity()).isEqualTo(3);
         }
     }
+
+    @Nested
+    class 재고_목록 {
+
+        @Test
+        @DisplayName("ORD-12: 같은 상품의 재고가 두 개 들어오면 예외가 나고, 어떤 재고도 바뀌지 않는다")
+        void placeWithDuplicateStocks() {
+            Stock stockA = new Stock(1L, 10);
+            Stock stockB = new Stock(1L, 5);
+
+            assertThatThrownBy(() -> Order.place(List.of(new OrderLine(1L, 3)), List.of(stockA, stockB)))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThat(stockA.quantity()).isEqualTo(10);
+            assertThat(stockB.quantity()).isEqualTo(5);
+        }
+    }
 }

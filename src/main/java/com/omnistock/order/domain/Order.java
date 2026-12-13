@@ -1,7 +1,20 @@
 package com.omnistock.order.domain;
 
 import com.omnistock.stock.domain.Stock;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
+import jakarta.persistence.Table;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -9,12 +22,27 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+@Entity
+@Table(name = "orders")
 public class Order {
-    private final List<OrderLine> lines;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ElementCollection
+    @CollectionTable(name = "order_line", joinColumns = @JoinColumn(name = "order_id"))
+    @OrderColumn(name = "line_no")
+    private List<OrderLine> lines = new ArrayList<>();
+
+    @Enumerated(EnumType.STRING)
     private OrderStatus status;
 
+    protected Order() {
+
+    }
+
     private Order(List<OrderLine> lines, OrderStatus status) {
-        this.lines = List.copyOf(lines);
+        this.lines = new ArrayList<>(lines);
         this.status = status;
     }
 
@@ -67,7 +95,11 @@ public class Order {
         Map<Long, Stock> stockMap = stocks.stream()
                 .collect(Collectors.toMap(
                         Stock::productId,
-                        Function.identity()
+                        Function.identity(),
+                        (existing, duplicate) -> {
+                            throw new IllegalArgumentException(
+                                    "같은 상품의 재고가 두 개 이상입니다. productId=" + existing.productId());
+                        }
                 ));
 
         for (OrderLine line : lines) {
@@ -80,10 +112,14 @@ public class Order {
     }
 
     public List<OrderLine> lines() {
-        return lines;
+        return Collections.unmodifiableList(lines);
     }
 
     public OrderStatus status() {
         return status;
+    }
+
+    public Long id() {
+        return id;
     }
 }

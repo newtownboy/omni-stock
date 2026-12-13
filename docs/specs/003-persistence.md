@@ -40,12 +40,13 @@
 | SVC-5 | SVC-4로 취소된 주문 | `cancel(주문 ID)` 한 번 더 | 예외 없음. DB 재고(1:10), 재고(2:5) 그대로 |
 | SVC-6 | - | 없는 주문 ID로 `cancel` | `NoSuchElementException` |
 | SVC-7 | DB에 재고(1:10), 재고(2:5) | `place([상품2 1개, 상품1 1개])` | DB의 라인이 상품2, 상품1 순서로 저장됨 |
+| SVC-8 | SVC-1처럼 저장한 주문 | DB에서 다시 읽은 주문의 `lines()`에 라인 추가 시도 | `UnsupportedOperationException`, DB의 라인 그대로. Hibernate가 `lines`를 자기 리스트로 바꿔 끼워도 ORD-11이 지켜져야 한다 |
 
 ### 스키마
 | ID | Given | When | Then |
 |---|---|---|---|
 | DB-1 | `stock`에 상품1 행이 있음 | 상품1 행을 하나 더 INSERT | `DuplicateKeyException` |
-| DB-2 | `stock`에 재고(1:0) | 수량을 -1로 UPDATE | `DataIntegrityViolationException` |
+| DB-2 | `stock`에 재고(1:0) | 수량을 -1로 UPDATE | `ck_stock_quantity` 위반으로 실패. MySQL CHECK 위반(3819)은 Spring이 분류하지 못해 `UncategorizedSQLException`으로 나온다 |
 
 ## 설계 결정
 - 도메인 클래스에 JPA 애노테이션을 바로 붙인다. 이유와 대안은 `docs/adr/001-jpa-mapping-on-domain.md`.

@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.omnistock.order.domain.Order;
 import com.omnistock.order.domain.OrderLine;
+import com.omnistock.order.infrastructure.OrderRepository;
 import com.omnistock.support.DbFixture;
 import com.omnistock.support.TestcontainersConfiguration;
 import java.util.List;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 스펙: docs/specs/003-persistence.md
@@ -30,6 +33,12 @@ class OrderServiceTest {
 
     @Autowired
     DbFixture db;
+
+    @Autowired
+    OrderRepository orderRepository;
+
+    @Autowired
+    TransactionTemplate tx;
 
     @BeforeEach
     void setUp() {
@@ -87,6 +96,20 @@ class OrderServiceTest {
             Long orderId = orderService.place(List.of(new OrderLine(2L, 1), new OrderLine(1L, 1)));
 
             assertThat(db.orderLines(orderId)).containsExactly(List.of(2L, 1), List.of(1L, 1));
+        }
+
+        @Test
+        @DisplayName("SVC-8: DB에서 다시 읽은 주문도 lines()로 라인을 바꿀 수 없다")
+        void loadedOrderLinesAreUnmodifiable() {
+            db.insertStock(1L, 10);
+            Long orderId = orderService.place(List.of(new OrderLine(1L, 3)));
+
+            tx.executeWithoutResult(status -> {
+                Order loaded = orderRepository.findById(orderId).orElseThrow();
+                assertThatThrownBy(() -> loaded.lines().add(new OrderLine(2L, 1)))
+                        .isInstanceOf(UnsupportedOperationException.class);
+            });
+            assertThat(db.orderLines(orderId)).containsExactly(List.of(1L, 3));
         }
     }
 

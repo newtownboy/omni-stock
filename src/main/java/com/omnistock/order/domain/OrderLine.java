@@ -1,5 +1,8 @@
 package com.omnistock.order.domain;
 
+import jakarta.persistence.Embeddable;
+
+@Embeddable
 public record OrderLine(long productId, int quantity) {
     public OrderLine {
         if (quantity <= 0) {

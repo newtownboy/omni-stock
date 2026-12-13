@@ -1,8 +1,19 @@
 package com.omnistock.stock.domain;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "stock")
 public class Stock {
+    @Id
     private long productId;
     private int quantity;
+
+    protected Stock() {
+
+    }
 
     public Stock(long productId, int quantity) {
         if (quantity < 0) {

@@ -11,6 +11,7 @@ import java.util.Collection;
 import java.util.List;
 
 public interface StockRepository extends JpaRepository<Stock, Long> {
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Stock s where s.productId in :productIds order by s.productId")
     List<Stock> findAllForUpdate(@Param("productIds") Collection<Long> productIds);

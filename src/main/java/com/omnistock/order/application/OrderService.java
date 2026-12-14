@@ -39,7 +39,8 @@ public class OrderService {
 
     @Transactional
     public void cancel(Long orderId) {
-        Order order = orderRepository.findForUpdateById(orderId).orElseThrow(() -> new NoSuchElementException("주문이 존재하지 않습니다. orderId=" + orderId));
+        Order order = orderRepository.findForUpdateById(orderId)
+                .orElseThrow(() -> new NoSuchElementException("주문이 존재하지 않습니다. orderId=" + orderId));
 
         List<OrderLine> lines = order.lines();
 

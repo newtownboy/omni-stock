@@ -28,7 +28,7 @@ public class OrderService {
                 .map(OrderLine::productId)
                 .toList();
 
-        List<Stock> stocks = stockRepository.findAllById(productIds);
+        List<Stock> stocks = stockRepository.findAllForUpdate(productIds);
 
         Order order = Order.place(lines, stocks);
 
@@ -39,7 +39,7 @@ public class OrderService {
 
     @Transactional
     public void cancel(Long orderId) {
-        Order order = orderRepository.findById(orderId).orElseThrow(() -> new NoSuchElementException("주문이 존재하지 않습니다. orderId=" + orderId));
+        Order order = orderRepository.findForUpdateById(orderId).orElseThrow(() -> new NoSuchElementException("주문이 존재하지 않습니다. orderId=" + orderId));
 
         List<OrderLine> lines = order.lines();
 
@@ -47,7 +47,7 @@ public class OrderService {
                 .map(OrderLine::productId)
                 .toList();
 
-        List<Stock> stocks = stockRepository.findAllById(productIds);
+        List<Stock> stocks = stockRepository.findAllForUpdate(productIds);
 
         order.cancel(stocks);
     }

@@ -6,7 +6,7 @@ import jakarta.persistence.Embeddable;
 public record OrderLine(long productId, int quantity) {
     public OrderLine {
         if (quantity <= 0) {
-            throw new IllegalArgumentException("주문 수량은 1 이상이어야 합니다.");
+            throw new InvalidOrderException("주문 수량은 1 이상이어야 합니다.");
         }
     }
 }

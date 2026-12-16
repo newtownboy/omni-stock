@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
 @Service
 public class OrderService {
@@ -40,7 +39,7 @@ public class OrderService {
     @Transactional
     public void cancel(Long orderId) {
         Order order = orderRepository.findForUpdateById(orderId)
-                .orElseThrow(() -> new NoSuchElementException("주문이 존재하지 않습니다. orderId=" + orderId));
+                .orElseThrow(() -> new OrderNotFoundException("주문이 존재하지 않습니다. orderId=" + orderId));
 
         List<OrderLine> lines = order.lines();
 

@@ -1,5 +1,6 @@
 package com.omnistock.order.domain;
 
+import com.omnistock.stock.domain.InsufficientStockException;
 import com.omnistock.stock.domain.Stock;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.ElementCollection;
@@ -48,7 +49,7 @@ public class Order {
 
     public static Order place(List<OrderLine> lines, List<Stock> stocks) {
         if (lines == null || lines.isEmpty()) {
-            throw new IllegalArgumentException("라인은 비어있을 수 없습니다.");
+            throw new InvalidOrderException("라인은 비어있을 수 없습니다.");
         }
 
         Set<Long> seenIds = new HashSet<>();
@@ -56,14 +57,14 @@ public class Order {
                 .anyMatch(line -> !seenIds.add(line.productId()));
 
         if (isProductIdDuplicated) {
-            throw new IllegalArgumentException("같은 productId 라인이 두 개 이상입니다.");
+            throw new InvalidOrderException("같은 productId 라인이 두 개 이상입니다.");
         }
 
         Map<Long, Stock> found = findStocks(lines, stocks);
 
         for (OrderLine line : lines) {
             if (found.get(line.productId()).quantity() < line.quantity()) {
-                throw new IllegalStateException(
+                throw new InsufficientStockException(
                         "재고가 부족합니다. productId=" + line.productId()
                                 + ", 요청 수량=" + line.quantity()
                                 + ", 현재 재고=" + found.get(line.productId()).quantity());
@@ -104,7 +105,7 @@ public class Order {
 
         for (OrderLine line : lines) {
             if (!stockMap.containsKey(line.productId())) {
-                throw new IllegalArgumentException("존재하지 않는 상품입니다. productId=" + line.productId());
+                throw new InvalidOrderException("존재하지 않는 상품입니다. productId=" + line.productId());
             }
         }
 

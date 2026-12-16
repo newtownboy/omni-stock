@@ -4,13 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.omnistock.order.domain.InvalidOrderException;
 import com.omnistock.order.domain.Order;
 import com.omnistock.order.domain.OrderLine;
 import com.omnistock.order.infrastructure.OrderRepository;
+import com.omnistock.stock.domain.InsufficientStockException;
 import com.omnistock.support.DbFixture;
 import com.omnistock.support.TestcontainersConfiguration;
 import java.util.List;
-import java.util.NoSuchElementException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -70,7 +71,7 @@ class OrderServiceTest {
             db.insertStock(2L, 1);
 
             assertThatThrownBy(() -> orderService.place(List.of(new OrderLine(1L, 3), new OrderLine(2L, 2))))
-                    .isInstanceOf(IllegalStateException.class);
+                    .isInstanceOf(InsufficientStockException.class);
             assertThat(db.stockQuantity(1L)).isEqualTo(10);
             assertThat(db.stockQuantity(2L)).isEqualTo(1);
             assertThat(db.orderCount()).isZero();
@@ -82,7 +83,7 @@ class OrderServiceTest {
             db.insertStock(1L, 10);
 
             assertThatThrownBy(() -> orderService.place(List.of(new OrderLine(1L, 3), new OrderLine(2L, 1))))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(InvalidOrderException.class);
             assertThat(db.stockQuantity(1L)).isEqualTo(10);
             assertThat(db.orderCount()).isZero();
         }
@@ -145,10 +146,10 @@ class OrderServiceTest {
         }
 
         @Test
-        @DisplayName("SVC-6: 없는 주문을 취소하면 NoSuchElementException이 난다")
+        @DisplayName("SVC-6: 없는 주문을 취소하면 OrderNotFoundException이 난다")
         void cancelUnknownOrder() {
             assertThatThrownBy(() -> orderService.cancel(999L))
-                    .isInstanceOf(NoSuchElementException.class);
+                    .isInstanceOf(OrderNotFoundException.class);
         }
     }
 }

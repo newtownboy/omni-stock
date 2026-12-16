@@ -59,7 +59,7 @@ tasks.named('jacocoTestReport') {
 	}
 }
 
-// 회귀 방지용 바닥. 2026-12 기준선: 라인 100%, 브랜치 96.7%
+// 회귀 방지용 바닥. 현재 수치보다 조금 아래에 두고 코드가 늘면 올린다
 tasks.named('jacocoTestCoverageVerification') {
 	dependsOn tasks.named('test')
 	classDirectories.setFrom(files(classDirectories.files.collect {

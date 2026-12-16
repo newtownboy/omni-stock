@@ -18,5 +18,19 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Test
-        run: ./gradlew test
+      - name: Test and coverage check
+        run: ./gradlew check
+      - name: Coverage summary
+        if: always()
+        run: |
+          if [ -f build/reports/jacoco/test/jacocoTestReport.xml ]; then
+            python3 .github/scripts/jacoco-summary.py >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-html
+          path: build/reports/jacoco/test/html
+          retention-days: 7
+          if-no-files-found: ignore

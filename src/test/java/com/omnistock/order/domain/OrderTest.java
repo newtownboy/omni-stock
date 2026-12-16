@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.omnistock.stock.domain.InsufficientStockException;
 import com.omnistock.stock.domain.Stock;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,7 +45,7 @@ class OrderTest {
             List<OrderLine> lines = List.of(new OrderLine(1L, 3), new OrderLine(2L, 2));
 
             assertThatThrownBy(() -> Order.place(lines, List.of(stock1, stock2)))
-                    .isInstanceOf(IllegalStateException.class);
+                    .isInstanceOf(InsufficientStockException.class);
             assertThat(stock1.quantity()).isEqualTo(10);
             assertThat(stock2.quantity()).isEqualTo(1);
         }
@@ -55,7 +56,7 @@ class OrderTest {
             Stock stock1 = new Stock(1L, 10);
 
             assertThatThrownBy(() -> Order.place(List.of(), List.of(stock1)))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(InvalidOrderException.class);
         }
 
         @Test
@@ -65,7 +66,7 @@ class OrderTest {
             List<OrderLine> lines = List.of(new OrderLine(1L, 3), new OrderLine(1L, 8));
 
             assertThatThrownBy(() -> Order.place(lines, List.of(stock1)))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(InvalidOrderException.class);
             assertThat(stock1.quantity()).isEqualTo(10);
         }
 
@@ -76,7 +77,7 @@ class OrderTest {
             List<OrderLine> lines = List.of(new OrderLine(1L, 3), new OrderLine(2L, 1));
 
             assertThatThrownBy(() -> Order.place(lines, List.of(stock1)))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(InvalidOrderException.class);
             assertThat(stock1.quantity()).isEqualTo(10);
         }
 
@@ -85,7 +86,7 @@ class OrderTest {
         @DisplayName("ORD-6: 0 이하의 수량으로 주문 라인을 만들면 예외가 난다")
         void createLineWithNonPositiveQuantity(int quantity) {
             assertThatThrownBy(() -> new OrderLine(1L, quantity))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(InvalidOrderException.class);
         }
 
         @Test

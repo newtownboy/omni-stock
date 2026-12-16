@@ -39,7 +39,7 @@ class StockTest {
         Stock stock = new Stock(1L, 10);
 
         assertThatThrownBy(() -> stock.decrease(11))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(InsufficientStockException.class);
         assertThat(stock.quantity()).isEqualTo(10);
     }
 

@@ -28,7 +28,7 @@ public class Stock {
         validatePositive(quantity);
 
         if (this.quantity < quantity) {
-            throw new IllegalStateException("차감될 재고는 현재 재고보다 많을 수 없습니다. 요청=" + quantity + ", 현재=" + this.quantity);
+            throw new InsufficientStockException("차감될 재고는 현재 재고보다 많을 수 없습니다. 요청=" + quantity + ", 현재=" + this.quantity);
         }
 
         this.quantity -= quantity;

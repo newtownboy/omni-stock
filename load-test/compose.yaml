@@ -1,0 +1,18 @@
+# 부하 테스트용 MySQL. 앱은 Windows에서 local 프로필로 띄운다.
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: omni-stock-mysql
+    environment:
+      MYSQL_DATABASE: omnistock
+      MYSQL_USER: omni
+      MYSQL_PASSWORD: omni
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      # 루프백에만 연다. 로컬 전용 계정이라 밖에서 접속되면 안 된다
+      - "127.0.0.1:3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uomni", "-pomni"]
+      interval: 3s
+      timeout: 3s
+      retries: 20

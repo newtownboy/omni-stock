@@ -14,7 +14,7 @@ WSL 컨테이너의 `grafana/k6`로 Windows 앱을 부르려면 앱 포트를 �
 
 ## 실행 방법
 
-WSL은 세션이 없으면 멈추니 테스트하는 동안 띄워 둡니다.
+아래 명령은 모두 저장소 루트에서 실행합니다. WSL은 세션이 없으면 멈추니 테스트하는 동안 띄워 둡니다.
 
 ```powershell
 wsl -e sleep infinity

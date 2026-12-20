@@ -4,6 +4,7 @@ delete from orders;
 delete from stock;
 
 -- 상품 1: 인기 상품. 측정 중에 재고가 바닥나지 않게 넉넉히 둔다
+-- 수량을 바꾸면 check.sql의 100000도 같이 바꾼다
 insert into stock (product_id, quantity) values (1, 100000);
 
 -- 상품 2~101: 일반 상품 100개. 조회 시나리오에서만 쓴다

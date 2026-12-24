@@ -16,6 +16,7 @@ import com.omnistock.order.application.OrderNotFoundException;
 import com.omnistock.order.application.OrderService;
 import com.omnistock.order.domain.InvalidOrderException;
 import com.omnistock.order.domain.OrderLine;
+import com.omnistock.stock.application.StockConflictException;
 import com.omnistock.stock.domain.InsufficientStockException;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -34,7 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * 스펙: docs/specs/005-api.md
+ * 스펙: docs/specs/005-api.md, docs/specs/006-stock-lock-strategy.md (LOCK-8)
  * 서비스는 목으로 두고, 요청 검증과 예외 → HTTP 응답 변환만 본다.
  */
 @WebMvcTest(OrderController.class)
@@ -156,6 +157,21 @@ class OrderControllerTest {
                     .andExpect(jsonPath("$.detail").value("재고가 부족합니다."))
                     .andExpect(content().string(not(containsString("현재 재고"))));
         }
+
+        @Test
+        @DisplayName("LOCK-8: 주문에서 StockConflictException이 나면 503이고 다시 시도하라고 안내한다")
+        void placeWithStockConflict() throws Exception {
+            given(orderService.place(any()))
+                    .willThrow(new StockConflictException("재고 충돌로 시도 횟수를 다 썼습니다."));
+
+            placeOrder("""
+                    {"lines": [{"productId": 1, "quantity": 1}]}
+                    """)
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.status").value(503))
+                    .andExpect(jsonPath("$.detail").value("주문이 몰려 처리하지 못했습니다. 잠시 후 다시 시도해 주세요."));
+        }
     }
 
     @Nested
@@ -191,6 +207,19 @@ class OrderControllerTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
             verifyNoInteractions(orderService);
+        }
+
+        @Test
+        @DisplayName("LOCK-8: 취소에서 StockConflictException이 나면 503이고 다시 시도하라고 안내한다")
+        void cancelWithStockConflict() throws Exception {
+            willThrow(new StockConflictException("재고 충돌로 시도 횟수를 다 썼습니다."))
+                    .given(orderService).cancel(1L);
+
+            mockMvc.perform(post("/orders/1/cancel"))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.status").value(503))
+                    .andExpect(jsonPath("$.detail").value("주문이 몰려 처리하지 못했습니다. 잠시 후 다시 시도해 주세요."));
         }
     }
 

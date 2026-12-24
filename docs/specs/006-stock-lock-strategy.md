@@ -76,6 +76,19 @@ public void cancel(Long orderId);
 - 추가되는 예외: `com.omnistock.stock.application.StockConflictException`(`RuntimeException`). 낙관적 락에서 시도 횟수를 다 썼을 때.
 - 트랜잭션 안에서 부르면 `org.springframework.transaction.IllegalTransactionStateException`.
 
+## 테스트 검증 기록
+구현을 일부러 망가뜨려 테스트가 실패하는지 봤다(2026-12-24).
+
+| 망가뜨린 것 | 실패한 테스트 |
+|---|---|
+| 조건부: productId 정렬 제거 | LOCK-4 |
+| 조건부: `quantity >= ?` 제거 | LOCK-1, LOCK-2, LOCK-3, SVC-2 |
+| 조건부: 이미 취소된 주문 검사 무시 | SVC-5 |
+| 낙관적: 재시도 0회 | LOCK-4, LOCK-6 |
+| 낙관적: `@Version` 제거 | LOCK-1, LOCK-4, LOCK-6 |
+| 비관적: `FOR UPDATE` 제거 | LOCK-1, LOCK-4 |
+| 공통: 트랜잭션 안 호출 금지(`NEVER`) 제거 | LOCK-9 |
+
 ## 범위 밖
 - 처리량과 지연 비교, 재시도 횟수 집계, ADR-002. 다음 PR에서 한다.
 - 락 대기 시간 제한과 초과 시 응답.

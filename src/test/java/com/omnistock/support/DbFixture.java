@@ -19,6 +19,7 @@ public class DbFixture {
         jdbc.update("delete from order_line");
         jdbc.update("delete from orders");
         jdbc.update("delete from stock");
+        jdbc.update("delete from product");
     }
 
     public void insertStock(long productId, int quantity) {
@@ -44,6 +45,32 @@ public class DbFixture {
                 .stream()
                 .map(row -> List.of((Number) row.get("product_id"), (Number) row.get("quantity")))
                 .toList();
+    }
+
+    public int stockCount() {
+        return jdbc.queryForObject("select count(*) from stock", Integer.class);
+    }
+
+    /** 상품만 넣는다. 재고 행은 만들지 않는다. */
+    public long insertProduct(String code, String name, String status) {
+        jdbc.update("insert into product (code, name, status) values (?, ?, ?)", code, name, status);
+        return jdbc.queryForObject("select id from product where code = ?", Long.class, code);
+    }
+
+    public int productCount() {
+        return jdbc.queryForObject("select count(*) from product", Integer.class);
+    }
+
+    /** code, name, status 컬럼을 반환한다. */
+    public Map<String, Object> product(long productId) {
+        return jdbc.queryForMap("select code, name, status from product where id = ?", productId);
+    }
+
+    /** 다음에 발급될 상품 ID. 행을 지워도 auto_increment 값은 되돌아가지 않으므로 하나 넣었다 지워서 구한다. */
+    public long nextProductId() {
+        long lastId = insertProduct("NEXT-ID-PROBE", "ID 확인용", "ACTIVE");
+        jdbc.update("delete from product where id = ?", lastId);
+        return lastId + 1;
     }
 
     public JdbcTemplate jdbc() {

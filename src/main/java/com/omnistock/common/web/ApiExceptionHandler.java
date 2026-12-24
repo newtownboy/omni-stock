@@ -2,6 +2,8 @@ package com.omnistock.common.web;
 
 import com.omnistock.order.application.OrderNotFoundException;
 import com.omnistock.order.domain.InvalidOrderException;
+import com.omnistock.product.application.DuplicateProductCodeException;
+import com.omnistock.product.application.ProductNotFoundException;
 import com.omnistock.stock.application.StockConflictException;
 import com.omnistock.stock.application.StockNotFoundException;
 import com.omnistock.stock.domain.InsufficientStockException;
@@ -31,7 +33,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
-    @ExceptionHandler(value = {OrderNotFoundException.class, StockNotFoundException.class})
+    @ExceptionHandler(value = {
+            OrderNotFoundException.class, StockNotFoundException.class, ProductNotFoundException.class})
     public ProblemDetail handleNotFound(NoSuchElementException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     }
@@ -39,6 +42,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(value = InsufficientStockException.class)
     public ProblemDetail handleInsufficientStock(InsufficientStockException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "재고가 부족합니다.");
+    }
+
+    @ExceptionHandler(value = DuplicateProductCodeException.class)
+    public ProblemDetail handleDuplicateProductCode(DuplicateProductCodeException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "이미 있는 상품코드입니다.");
     }
 
     @ExceptionHandler(value = StockConflictException.class)

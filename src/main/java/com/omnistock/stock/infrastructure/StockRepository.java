@@ -33,6 +33,11 @@ public interface StockRepository extends JpaRepository<Stock, Long> {
             where s.productId = :productId""")
     int increase(@Param("productId") long productId, @Param("quantity") int quantity);
 
+    /** 재고 0인 행을 넣는다. save는 이미 있는 행을 덮어쓸 수 있어서 INSERT로 보낸다. */
+    @Modifying
+    @Query(value = "insert into stock (product_id, quantity) values (:productId, 0)", nativeQuery = true)
+    void insertEmpty(@Param("productId") long productId);
+
     @Query("select s.productId from Stock s where s.productId in :productIds")
     List<Long> findExistingProductIds(@Param("productIds") Collection<Long> productIds);
 }

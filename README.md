@@ -52,7 +52,7 @@ com.omnistock
 3. 구현: 구현을 일부러 망가뜨려서 테스트가 실제로 잡아내는지도 확인합니다.
 4. 설계 결정: 대안과 트레이드오프를 `docs/adr`에 남깁니다.
 
-AI(Claude Code)도 씁니다. 테스트 코드, 설정, SQL 초안은 AI가 쓰고 제가 리뷰합니다. 도메인과 서비스 구현은 직접 합니다. PR마다 AI가 맡은 부분과 검증한 방법을 적습니다.
+AI(Claude Code)도 씁니다. 스펙 006부터는 테스트와 구현을 AI가 쓰고, 기획과 결정, 검수는 제가 합니다. 그 전까지의 도메인과 서비스 구현은 직접 했습니다. 테스트를 쓰는 AI와 구현하는 AI는 서로의 코드를 보지 않습니다. PR마다 AI가 맡은 부분과 검증한 방법을 적습니다.
 
 ## 문서
 
@@ -61,6 +61,7 @@ AI(Claude Code)도 씁니다. 테스트 코드, 설정, SQL 초안은 AI가 쓰�
 | [001-stock](docs/specs/001-stock.md) | 재고 차감과 복원 (STK-1~6) |
 | [002-order](docs/specs/002-order.md) | 주문 생성과 취소 (ORD-1~11) |
 | [003-persistence](docs/specs/003-persistence.md) | 저장소와 주문 서비스 (ORD-12, SVC-1~8, DB-1~2) |
+| [007-external-order](docs/specs/007-external-order.md) | 외부몰 주문 접수와 상품 연결. 지금은 상품 카탈로그(CAT)까지 구현 |
 | [ADR-001](docs/adr/001-jpa-mapping-on-domain.md) | 도메인 클래스에 JPA 애노테이션을 바로 붙인 이유 |
 
 ## 실행

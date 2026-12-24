@@ -248,6 +248,23 @@ public record ProductResponse(Long productId, String code, String name, ProductS
 ```
 - 이름의 100자 제한은 HTTP에서는 받은 그대로 센다.
 
+## 테스트 검증 기록 — PR 1
+구현을 일부러 망가뜨려 테스트가 실패하는지 봤다(2026-12-24).
+
+| 망가뜨린 것 | 실패한 테스트 |
+|---|---|
+| 코드 중복을 `DuplicateProductCodeException`으로 바꾸지 않음 | CAT-2, CAT-3 |
+| 재고를 INSERT 대신 `save`로 저장 (이미 있는 재고를 덮어씀) | 재고 PK 충돌 테스트 |
+| `register`의 트랜잭션 제거 | CAT-1~3, 재고 PK 충돌 테스트 |
+| 단종 처리 안 함 | CAT-4 |
+| 검색에서 코드를 보지 않음 | CAT-7 |
+| 단종 상품을 거르지 않음 | CAT-8 |
+| `%`, `_` 이스케이프 제거 | CAT-9 |
+| 이름이 같을 때 ID 대신 코드로 정렬 | CAT-10, CAT-11 |
+| 50개 제한 제거 | CAT-10, CAT-11 |
+| 409 `detail`에 예외 메시지 | CAT-W4 |
+| `keyword` 길이 제한 제거 | CAT-W7 |
+
 ## PR 나누기
 1. 이 스펙과 상품 카탈로그
 2. 외부 주문 접수와 중복 차단. 연결이 아직 없으므로 모두 `WAITING`

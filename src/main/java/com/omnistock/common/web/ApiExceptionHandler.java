@@ -2,6 +2,7 @@ package com.omnistock.common.web;
 
 import com.omnistock.order.application.OrderNotFoundException;
 import com.omnistock.order.domain.InvalidOrderException;
+import com.omnistock.stock.application.StockConflictException;
 import com.omnistock.stock.application.StockNotFoundException;
 import com.omnistock.stock.domain.InsufficientStockException;
 import org.slf4j.Logger;
@@ -38,6 +39,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(value = InsufficientStockException.class)
     public ProblemDetail handleInsufficientStock(InsufficientStockException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "재고가 부족합니다.");
+    }
+
+    @ExceptionHandler(value = StockConflictException.class)
+    public ProblemDetail handleStockConflict(StockConflictException ex) {
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.SERVICE_UNAVAILABLE, "주문이 몰려 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.");
     }
 
     @ExceptionHandler(Exception.class)

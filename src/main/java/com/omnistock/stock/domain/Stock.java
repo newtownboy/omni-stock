@@ -3,6 +3,7 @@ package com.omnistock.stock.domain;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 @Entity
 @Table(name = "stock")
@@ -10,6 +11,8 @@ public class Stock {
     @Id
     private long productId;
     private int quantity;
+    @Version
+    private long version;
 
     protected Stock() {
 

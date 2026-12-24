@@ -47,18 +47,15 @@ public class Order {
         this.status = status;
     }
 
+    /** 라인만 검사해서 주문을 만든다. 재고 확인과 차감은 부르는 쪽이 한다. */
+    public static Order create(List<OrderLine> lines) {
+        validateLines(lines);
+
+        return new Order(lines, OrderStatus.CREATED);
+    }
+
     public static Order place(List<OrderLine> lines, List<Stock> stocks) {
-        if (lines == null || lines.isEmpty()) {
-            throw new InvalidOrderException("라인은 비어있을 수 없습니다.");
-        }
-
-        Set<Long> seenIds = new HashSet<>();
-        boolean isProductIdDuplicated = lines.stream()
-                .anyMatch(line -> !seenIds.add(line.productId()));
-
-        if (isProductIdDuplicated) {
-            throw new InvalidOrderException("같은 productId 라인이 두 개 이상입니다.");
-        }
+        validateLines(lines);
 
         Map<Long, Stock> found = findStocks(lines, stocks);
 
@@ -90,6 +87,35 @@ public class Order {
         }
 
         this.status = OrderStatus.CANCELED;
+    }
+
+    /**
+     * 상태만 취소로 바꾼다. 재고 복원은 부르는 쪽이 한다.
+     *
+     * @return 이번에 취소됐으면 true, 이미 취소된 주문이면 false
+     */
+    public boolean markCanceled() {
+        if (OrderStatus.CANCELED.equals(status)) {
+            return false;
+        }
+
+        this.status = OrderStatus.CANCELED;
+
+        return true;
+    }
+
+    private static void validateLines(List<OrderLine> lines) {
+        if (lines == null || lines.isEmpty()) {
+            throw new InvalidOrderException("라인은 비어있을 수 없습니다.");
+        }
+
+        Set<Long> seenIds = new HashSet<>();
+        boolean isProductIdDuplicated = lines.stream()
+                .anyMatch(line -> !seenIds.add(line.productId()));
+
+        if (isProductIdDuplicated) {
+            throw new InvalidOrderException("같은 productId 라인이 두 개 이상입니다.");
+        }
     }
 
     private static Map<Long, Stock> findStocks(List<OrderLine> lines, List<Stock> stocks) {

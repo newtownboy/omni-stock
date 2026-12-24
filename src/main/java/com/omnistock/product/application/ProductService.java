@@ -1,39 +1,26 @@
 package com.omnistock.product.application;
 
+import com.omnistock.common.persistence.ConstraintViolations;
+import com.omnistock.common.persistence.RetryingTransaction;
 import com.omnistock.product.domain.Product;
 import com.omnistock.product.infrastructure.ProductRepository;
 import com.omnistock.stock.infrastructure.StockRepository;
-import org.hibernate.exception.ConstraintViolationException;
-import org.springframework.core.NestedExceptionUtils;
-import org.springframework.core.retry.RetryPolicy;
-import org.springframework.core.retry.RetryTemplate;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
-
-import java.sql.SQLException;
-import java.time.Duration;
 
 @Service
 public class ProductService {
 
     private static final String CODE_CONSTRAINT = "uk_product_code";
-    private static final int MYSQL_DEADLOCK = 1213;
 
     private final ProductRepository productRepository;
     private final StockRepository stockRepository;
-    private final TransactionTemplate transaction;
-    private final RetryTemplate retryOnDeadlock = new RetryTemplate(RetryPolicy.builder()
-            .predicate(ProductService::isDeadlock)
-            .maxRetries(3)
-            .delay(Duration.ofMillis(10))
-            .jitter(Duration.ofMillis(10))
-            .build());
+    private final RetryingTransaction transaction;
 
     public ProductService(
-            ProductRepository productRepository, StockRepository stockRepository, TransactionTemplate transaction) {
+            ProductRepository productRepository, StockRepository stockRepository, RetryingTransaction transaction) {
         this.productRepository = productRepository;
         this.stockRepository = stockRepository;
         this.transaction = transaction;
@@ -45,7 +32,7 @@ public class ProductService {
      */
     @Transactional(propagation = Propagation.NEVER)
     public Product register(String code, String name) {
-        return retryOnDeadlock.invoke(() -> transaction.execute(status -> registerOnce(code, name)));
+        return transaction.execute(() -> registerOnce(code, name));
     }
 
     private Product registerOnce(String code, String name) {
@@ -69,22 +56,10 @@ public class ProductService {
         try {
             return productRepository.saveAndFlush(product);
         } catch (DataIntegrityViolationException e) {
-            if (isDuplicateCode(e)) {
+            if (ConstraintViolations.isViolationOf(e, CODE_CONSTRAINT)) {
                 throw new DuplicateProductCodeException("이미 있는 상품코드입니다. code=" + product.code());
             }
             throw e;
         }
-    }
-
-    private static boolean isDeadlock(Throwable e) {
-        return NestedExceptionUtils.getMostSpecificCause(e) instanceof SQLException cause
-                && cause.getErrorCode() == MYSQL_DEADLOCK;
-    }
-
-    // MySQL은 제약 이름을 "product.uk_product_code"처럼 테이블 이름과 함께 준다
-    private static boolean isDuplicateCode(DataIntegrityViolationException e) {
-        return e.getCause() instanceof ConstraintViolationException violation
-                && violation.getConstraintName() != null
-                && violation.getConstraintName().endsWith(CODE_CONSTRAINT);
     }
 }

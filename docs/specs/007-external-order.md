@@ -73,6 +73,26 @@ HTTP
 | EXT-6 | 상품번호를 주는 몰 | 상품번호 없이 접수 | 400. 저장하지 않는다 |
 | EXT-7 | 상품번호를 주지 않는 몰 | 상품명과 옵션만으로 접수 | 201 |
 | EXT-8 | - | 라인이 없거나 101개 이상, 수량이 1~10,000 밖 | 400. 저장하지 않는다 |
+| EXT-9 | 상품번호를 주는 몰의 `A-1`이 접수돼 있음 | 라인 순서만 바꾸거나 상품명만 바꿔서 다시 접수 | 200. 저장된 라인과 상품명은 처음 받은 그대로 |
+| EXT-10 | 상품번호를 주지 않는 몰의 `C-1`이 접수돼 있음 | 상품명을 바꿔서 다시 접수 | 409. 이 몰은 상품명이 연결 키다 |
+| EXT-11 | 상품번호를 주지 않는 몰 | 상품번호를 넣어 접수 | 400. 저장하지 않는다 |
+| EXT-12 | 다른 트랜잭션이 `A-1`을 넣고 아직 커밋하지 않았고, 같은 `A-1` 접수 5건이 기다리고 있음 | 그 트랜잭션이 롤백 | 외부 주문 1건. 1개는 새로 저장, 4개는 이미 있음. 데드락 예외가 밖으로 나오지 않는다 |
+| EXT-13 | - | 이미 시작된 트랜잭션 안에서 접수 | `IllegalTransactionStateException`. 저장하지 않는다 |
+| EXT-14 | - | 주문번호, 상품번호, 옵션, 상품명 앞뒤에 공백(전각 포함)을 붙여 접수 | 공백을 빼고 저장한다. 공백 없는 같은 주문을 다시 보내면 200 |
+| EXT-15 | A몰 `a-1`이 접수돼 있음 | A몰 `A-1` 접수 | 다른 주문으로 저장. 대소문자를 구분한다 |
+| EXT-16 | - | 같은 상품이 두 라인에 나뉜 주문 접수 | 201. 라인 2개를 그대로 저장한다 |
+
+HTTP
+| ID | When | Then |
+|---|---|---|
+| EXT-W1 | `POST /external-orders` 새 주문 / 이미 있는 주문 | 201 / 200. 본문은 `externalOrderId`, `status`, `orderId` |
+| EXT-W2 | `mall`이 없거나 모르는 값 | 400. 서비스 호출 안 함 |
+| EXT-W3 | 주문번호가 없거나 공백뿐이거나 50자 초과 | 400, `errors`에 `externalOrderNo`. 서비스 호출 안 함 |
+| EXT-W4 | 라인이 없거나 101개 이상, 수량이 없거나 1~10,000 밖, 상품명이 없거나 공백뿐이거나 200자 초과, 상품번호 50자 초과, 옵션 200자 초과 | 400, `errors`에 그 필드(예: `lines[0].quantity`). 서비스 호출 안 함 |
+| EXT-W5 | 수량이 `2.5` | 400. 서비스 호출 안 함. `2`로 잘라서 받지 않는다. `POST /orders`도 같다 |
+| EXT-W6 | EXT-6, EXT-11 | 400, `detail`에 이유 |
+| EXT-W7 | EXT-4, EXT-10 | 409, `detail`은 `같은 주문번호로 내용이 다른 주문이 이미 있습니다.` |
+| EXT-W8 | `GET /external-orders/{id}` | 200, 받은 시각과 라인까지. 없으면 404 |
 
 ### 연결과 주문 생성 — PR 3
 | ID | Given | When | Then |
@@ -126,7 +146,10 @@ HTTP
 - 중복은 먼저 조회해서 막지 않고 `(몰, 외부 주문번호)` 유니크 제약으로 막는다. 동시에 온 요청은 조회할 때 둘 다 "없음"을 본다.
 - 받은 주문은 먼저 커밋하고 그다음 주문을 만든다. 한 트랜잭션으로 묶으면 재고가 모자랄 때 받은 기록까지 사라진다.
 - 저장한 뒤 주문을 만들다가 예상 못 한 오류가 나도 201과 `WAITING`으로 응답한다. 접수는 끝났고 남은 일은 "확인할 일"에 보인다.
-- 구매자 이름, 연락처, 주소는 받지 않는다. 이 기능에 필요 없다.
+- 기다리던 접수가 여러 건인데 먼저 넣은 쪽이 롤백되면 카탈로그와 같은 데드락이 난다. 같은 방법으로 새 트랜잭션에서 3번까지 다시 시도한다(EXT-12).
+- 같은 주문인지는 연결 키(상품번호나 상품명, 옵션)와 수량만 비교하고 라인 순서는 보지 않는다. 외부몰에서 상품명만 고친 뒤 같은 주문을 다시 내려받아도 409가 나지 않게 하려는 것이다.
+- 상품번호를 주지 않는 몰에 상품번호가 오면 받지 않는다. 몰을 잘못 골랐거나 몰의 형식이 바뀐 것이라, 받아 두면 틀린 키로 연결된다.
+- 구매자 이름, 연락처, 주소는 받지 않는다. 이 기능에 필요 없다. 요청에 들어 있으면 저장하지 않고 버린다.
 - 몰은 enum으로 둔다. 몰마다 주문 형식이 달라 새 몰을 붙이려면 어차피 코드가 필요하다.
 
 ### 주문 생성
@@ -196,7 +219,7 @@ POST /external-orders/1/wrong-link
 `decision`은 `KEEP`(그대로 둠)이나 `REORDER`(취소하고 다시 만들기)다. `orderId`는 화면에서 보고 있던 주문이고, 그사이 바뀌었으면 409다.
 
 ## Java 계약 — PR 1
-PR 2, 3의 Java 계약은 각 PR을 시작할 때 이 문서에 추가한다. 규칙과 HTTP API는 여기서 정한 것을 따른다.
+PR 3의 Java 계약은 그 PR을 시작할 때 이 문서에 추가한다. 규칙과 HTTP API는 여기서 정한 것을 따른다.
 
 ### 스키마 (Flyway V3)
 | 테이블 | 컬럼 | 제약 |
@@ -249,6 +272,88 @@ public record RegisterProductRequest(String code, String name) {}
 public record ProductResponse(Long productId, String code, String name, ProductStatus status) {}
 ```
 - 이름의 100자 제한은 HTTP에서는 받은 그대로 센다.
+
+## Java 계약 — PR 2
+이 PR에는 연결이 없어 접수한 주문은 모두 `WAITING`이다. `receive`가 끝나면 접수는 이미 커밋돼 있고, 주문 생성은 PR 3에서 그 뒤에 별도 트랜잭션으로 붙인다.
+
+### 스키마 (Flyway V4)
+| 테이블 | 컬럼 | 제약 |
+|---|---|---|
+| `external_order` | `id` bigint auto_increment, `mall` varchar(20), `external_order_no` varchar(50), `status` varchar(20), `order_id` bigint null, `received_at` datetime(6) | PK `id`, UNIQUE `uk_external_order_no (mall, external_order_no)` |
+| `external_order_line` | `external_order_id` bigint, `line_no` int, `item_no` varchar(50), `option_name` varchar(200), `item_name` varchar(200), `quantity` int | PK `(external_order_id, line_no)`, FK `external_order_id`, CHECK `ck_external_order_line_quantity` 1~10,000 |
+
+- `order_id`만 null이 될 수 있다. 상품번호나 옵션이 없으면 빈 문자열로 저장한다. null이면 유니크 키에서 서로 다른 값으로 보기 때문이다.
+- 외부몰에서 받은 문자열 컬럼은 `utf8mb4_0900_bin`을 쓴다. 글자가 하나라도 다르면 다른 값이다.
+- `option`은 MySQL 예약어라 컬럼 이름은 `option_name`이다.
+- `received_at`은 UTC로 저장한다.
+
+### `com.omnistock.externalorder.domain`
+```java
+public enum Mall {
+    MALL_A, MALL_B, MALL_C;
+    public boolean providesItemNo();          // A, B는 true, C는 false
+}
+public enum ExternalOrderStatus { WAITING, ORDERED, REJECTED }
+
+public record ExternalOrderLine(String itemNo, String option, String itemName, int quantity) {}
+
+public class ExternalOrder {
+    public ExternalOrder(Mall mall, String externalOrderNo, List<ExternalOrderLine> lines, Instant receivedAt);
+    public boolean hasSameContent(ExternalOrder other); // 라인의 연결 키와 수량이 같은지. 순서는 보지 않음
+    public Long id();                         // 저장 전에는 null
+    public Mall mall();
+    public String externalOrderNo();
+    public ExternalOrderStatus status();      // WAITING으로 시작
+    public Long orderId();                    // 주문을 만들기 전에는 null
+    public Instant receivedAt();
+    public List<ExternalOrderLine> lines();   // 받은 순서. 수정하면 UnsupportedOperationException
+}
+```
+- 문자열은 앞뒤 공백(전각 포함)을 빼고 보관한다. 상품번호와 옵션이 null이거나 공백뿐이면 `""`이다.
+- `ExternalOrderLine`은 상품명이 1~200자, 상품번호가 50자 이하, 옵션이 200자 이하, 수량이 1~10,000이 아니면 `InvalidExternalOrderException`을 던진다.
+- `ExternalOrder`는 몰이 null, 주문번호가 1~50자가 아님, 라인이 1~100개가 아님, 몰과 상품번호가 맞지 않음(EXT-6, EXT-11) 순서로 검사하고 `InvalidExternalOrderException`을 던진다.
+
+### `com.omnistock.externalorder.application`
+```java
+@Service
+public class ExternalOrderService {
+    public ReceivedExternalOrder receive(Mall mall, String externalOrderNo, List<ExternalOrderLine> lines);
+}
+public record ReceivedExternalOrder(ExternalOrder order, boolean created) {}
+
+@Service
+public class ExternalOrderQueryService {
+    public ExternalOrder get(long externalOrderId); // lines()까지 읽을 수 있는 상태로 반환
+}
+```
+`receive`
+| 구분 | 내용 |
+|---|---|
+| 순서 | 값 검사 → 새 트랜잭션에서 INSERT하고 커밋 → 유니크 제약에 걸리면 그 트랜잭션을 롤백하고, 새 트랜잭션에서 저장된 주문을 읽어 내용 비교 |
+| 사후 조건 | 새 주문이면 `created`가 true이고 커밋돼 있다. 이미 있으면 false이고 저장된 주문을 돌려준다. 저장된 값은 바꾸지 않는다 |
+| 트랜잭션 | 바깥 트랜잭션이 있으면 `IllegalTransactionStateException` |
+| 예외 | 아래 표. `uk_external_order_no`가 아닌 다른 제약 위반은 바꾸지 않고 그대로 던진다 |
+
+| 예외 | 상속 | HTTP |
+|---|---|---|
+| `InvalidExternalOrderException(String message)` (domain) | `IllegalArgumentException` | 400 |
+| `ExternalOrderMismatchException(String message)` | `RuntimeException` | 409 |
+| `ExternalOrderNotFoundException(String message)` | `NoSuchElementException` | 404 |
+
+### `com.omnistock.externalorder.web`
+```java
+public class ExternalOrderController {
+    public ExternalOrderController(ExternalOrderService service, ExternalOrderQueryService queryService);
+}
+```
+```http
+GET /external-orders/1
+
+200
+{"externalOrderId": 1, "mall": "MALL_A", "externalOrderNo": "A-1", "status": "WAITING", "orderId": null,
+ "receivedAt": "2026-12-25T00:30:00Z",
+ "lines": [{"itemNo": "1001", "option": "6병", "itemName": "[특가] 탄산수", "quantity": 2}]}
+```
 
 ## 테스트 검증 기록 — PR 1
 구현을 일부러 망가뜨려 테스트가 실패하는지 봤다(2026-12-24).

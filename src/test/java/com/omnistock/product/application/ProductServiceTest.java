@@ -82,6 +82,15 @@ class ProductServiceTest {
     }
 
     @Test
+    @DisplayName("CAT-13: 이름 앞뒤에 전각 공백을 붙여 등록하면 공백을 빼고 저장한다")
+    void registerStripsFullWidthSpace() {
+        Product product = productService.register("COFFEE-500", "\u3000원두 500g\u3000");
+
+        assertThat(product.name()).isEqualTo("원두 500g");
+        assertThat(db.product(product.id())).containsEntry("name", "원두 500g");
+    }
+
+    @Test
     @DisplayName("CAT-2: 이미 있는 코드로 등록하면 예외가 나고 상품과 재고가 늘지 않는다")
     void registerDuplicateCode() {
         Product existing = productService.register("COFFEE-500", "원두 500g");

@@ -155,6 +155,16 @@ class ProductControllerTest {
         }
 
         @Test
+        @DisplayName("CAT-W9: 이름이 전각 공백뿐이면 400이고 서비스를 부르지 않는다")
+        void registerWithFullWidthSpaceOnlyName() throws Exception {
+            register(body("COFFEE-500", "\u3000\u3000"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.errors[*].field", hasItem("name")));
+            verifyNoInteractions(productService, productQueryService);
+        }
+
+        @Test
         @DisplayName("CAT-W4: 이미 있는 코드면 409이고 detail은 정해진 문구다")
         void registerDuplicateCode() throws Exception {
             // 409의 detail에는 예외 메시지를 쓰지 않는다(스펙 005).
@@ -251,6 +261,21 @@ class ProductControllerTest {
             mockMvc.perform(get("/products").param("keyword", "없는상품"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$", hasSize(0)));
+        }
+
+        @Test
+        @DisplayName("CAT-W8: keyword가 없거나 빈 값이어도 200과 검색 결과를 준다")
+        void searchWithoutKeyword() throws Exception {
+            Product product = product(3L, "COFFEE-500", "원두 500g", ProductStatus.ACTIVE);
+            // 서비스에 null을 넘기는지 빈 문자열을 넘기는지는 정하지 않는다.
+            given(productQueryService.search(any())).willReturn(List.of(product));
+
+            for (String url : List.of("/products", "/products?keyword=")) {
+                mockMvc.perform(get(url))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$", hasSize(1)))
+                        .andExpect(jsonPath("$[0].productId").value(3));
+            }
         }
 
         @Test

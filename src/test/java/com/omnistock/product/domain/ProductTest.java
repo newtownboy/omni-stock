@@ -90,6 +90,19 @@ class ProductTest {
     }
 
     @Test
+    @DisplayName("CAT-13: 이름 앞뒤의 전각 공백도 뺀다")
+    void stripFullWidthSpaceFromName() {
+        assertThat(new Product("COFFEE-500", "\u3000원두 500g\u3000").name()).isEqualTo("원두 500g");
+    }
+
+    @Test
+    @DisplayName("CAT-13: 전각 공백을 빼면 남는 이름이 없을 때 예외가 난다")
+    void createWithFullWidthSpaceOnlyName() {
+        assertThatThrownBy(() -> new Product("COFFEE-500", "\u3000\u3000"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     @DisplayName("CAT-4: 단종하면 DISCONTINUED가 되고, 한 번 더 단종해도 예외 없이 그대로다")
     void discontinueTwice() {
         Product product = new Product("COFFEE-500", "원두 500g");

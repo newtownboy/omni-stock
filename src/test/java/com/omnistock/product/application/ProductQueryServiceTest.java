@@ -82,6 +82,26 @@ class ProductQueryServiceTest {
     }
 
     @Test
+    @DisplayName("CAT-12: 단어 사이의 전각 공백과 탭도 공백으로 본다")
+    void searchSplitsByFullWidthSpaceAndTab() {
+        db.insertProduct("P-1", "원두 500g", "ACTIVE");
+        db.insertProduct("P-2", "원두 1kg", "ACTIVE");
+
+        assertThat(searchNames("500g\u3000원두")).as("전각 공백").containsExactly("원두 500g");
+        assertThat(searchNames("500g\t원두")).as("탭").containsExactly("원두 500g");
+    }
+
+    @Test
+    @DisplayName("CAT-12: 전각 공백이나 탭뿐인 검색어는 공백만 있는 검색어와 같다 (CAT-11)")
+    void searchWithFullWidthSpaceOrTabOnly() {
+        db.insertProduct("P-1", "원두 500g", "ACTIVE");
+        db.insertProduct("P-2", "원두 1kg", "ACTIVE");
+
+        assertThat(searchNames("\u3000")).as("전각 공백").containsExactly("원두 1kg", "원두 500g");
+        assertThat(searchNames("\t")).as("탭").containsExactly("원두 1kg", "원두 500g");
+    }
+
+    @Test
     @DisplayName("CAT-7: 코드로도 찾고 대소문자는 구분하지 않는다")
     void searchByCodeIgnoringCase() {
         db.insertProduct("COFFEE-500", "원두 500g", "ACTIVE");

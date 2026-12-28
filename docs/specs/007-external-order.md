@@ -338,7 +338,7 @@ public class ExternalOrderQueryService {
 |---|---|
 | 순서 | 값 검사 → 새 트랜잭션에서 INSERT하고 커밋 → 유니크 제약에 걸리면 그 트랜잭션을 롤백하고, 새 트랜잭션에서 저장된 주문을 읽어 내용 비교 |
 | 사후 조건 | 새 주문이면 `created`가 true이고 커밋돼 있다. 이미 있으면 false이고 저장된 주문을 돌려준다. 저장된 값은 바꾸지 않는다 |
-| 받은 시각 | 마이크로초까지만 담는다. 처음 돌려준 `receivedAt`과 나중에 조회한 값이 같다 |
+| 받은 시각 | 마이크로초까지만 담고 그 아래는 버린다. 처음 돌려준 `receivedAt`과 나중에 조회한 값이 같다 |
 | 트랜잭션 | 바깥 트랜잭션이 있으면 `IllegalTransactionStateException` |
 | 예외 | 아래 표. `uk_external_order_no`가 아닌 다른 제약 위반은 바꾸지 않고 그대로 던진다 |
 

@@ -20,7 +20,6 @@ import org.springframework.context.annotation.Import;
 
 /**
  * 스펙: docs/specs/007-external-order.md (외부 주문 접수 — PR 2, 조회)
- * 라인 번호를 0부터 매기는지 1부터 매기는지 스펙에 없어서, SQL로 넣지 않고 접수해서 준비한다.
  */
 @SpringBootTest
 @Import({TestcontainersConfiguration.class, DbFixture.class})

@@ -43,7 +43,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * 스펙: docs/specs/007-external-order.md (EXT-W1~W8), 에러 형식은 docs/specs/005-api.md
+ * 스펙: docs/specs/007-external-order.md (EXT-W1~W9), 에러 형식은 docs/specs/005-api.md
  * 서비스는 목으로 두고, 요청 검증과 예외 → HTTP 응답 변환만 본다.
  */
 @WebMvcTest(ExternalOrderController.class)

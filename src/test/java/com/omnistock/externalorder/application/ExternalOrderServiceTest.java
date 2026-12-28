@@ -405,7 +405,7 @@ class ExternalOrderServiceTest {
     @Test
     @DisplayName("EXT 계약: 주문번호 중복이 아닌 제약 위반은 다른 예외로 바꾸지 않고, 외부 주문도 저장하지 않는다")
     void receiveWithOtherConstraintViolation() {
-        // 다음 외부 주문 ID의 라인을 미리 넣어 라인 PK를 충돌시킨다. 라인 번호가 0부터인지 1부터인지는 정하지 않는다.
+        // 다음 외부 주문 ID의 라인을 미리 넣어 라인 PK를 충돌시킨다.
         long nextId = db.nextExternalOrderId();
         db.insertOrphanExternalOrderLine(nextId, 0);
         db.insertOrphanExternalOrderLine(nextId, 1);

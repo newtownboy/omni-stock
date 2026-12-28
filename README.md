@@ -9,20 +9,32 @@ POS, 자사몰, 외부몰이 재고 하나를 같이 쓰는 재고·주문 서�
 - 재고 차감과 복원. 재고는 0 아래로 내려가지 않습니다.
 - 여러 상품을 한 번에 주문하기. 한 상품이라도 재고가 모자라면 어떤 재고도 차감하지 않습니다.
 - 주문 취소. 그 주문이 차감한 수량만 되돌리고, 취소 요청이 여러 번 와도 한 번만 되돌립니다.
-- MySQL 저장. 주문 생성과 취소는 각각 트랜잭션 하나로 처리합니다.
+- 동시 요청 처리. 재고를 바꾸는 락 방식을 설정으로 고를 수 있습니다(비관적 락, 조건부 업데이트, 낙관적 락).
+- 상품 등록, 검색, 단종.
+- 외부몰 주문 접수. 같은 몰의 같은 주문번호는 동시에 여러 번 와도 한 번만 저장합니다. 외부몰 상품을 우리 상품에 연결하는 기능이 아직 없어서, 받은 주문은 모두 대기 상태로 남습니다.
 
-API는 아직 없습니다. 지금은 도메인과 서비스까지 만들었고, 테스트로 동작을 확인합니다.
+| 메서드 | 경로 | 하는 일 |
+|---|---|---|
+| POST | `/orders` | 주문 |
+| POST | `/orders/{orderId}/cancel` | 주문 취소 |
+| GET | `/stocks/{productId}` | 재고 조회 |
+| POST | `/products` | 상품 등록 |
+| GET | `/products?keyword=` | 상품 검색 |
+| GET | `/products/{productId}` | 상품 조회 |
+| POST | `/products/{productId}/discontinue` | 상품 단종 |
+| POST | `/external-orders` | 외부몰 주문 접수 |
+| GET | `/external-orders/{externalOrderId}` | 외부몰 주문 조회 |
 
-## 지금 풀고 있는 문제: 동시 요청
+## 동시 요청
 
-락 없이 동시 요청을 재현해 봤습니다. MySQL 8.4, REPEATABLE READ, 커넥션 풀 10개 조건입니다.
+락을 넣기 전에 동시 요청을 재현해 봤습니다. MySQL 8.4, REPEATABLE READ, 커넥션 풀 10개 조건입니다.
 
 - 재고 10개인 상품에 1개짜리 주문 100건을 동시에 넣으면 100건이 모두 성공합니다. 90건이 초과 판매입니다.
   - 최종 재고는 0으로 나옵니다. 여러 요청이 같은 재고 값을 읽고 같은 값을 덮어써서 갱신이 사라지기 때문에, 재고 숫자만 보면 정상처럼 보입니다.
 - 같은 주문을 동시에 두 번 취소하면 두 요청 모두 재고를 되돌립니다.
   - 이것도 같은 값을 덮어쓴 덕분에 최종 재고는 맞게 나옵니다. 실행된 SQL 수를 세어서 두 번 되돌린 것을 확인했습니다.
 
-조건부 UPDATE, 비관적 락, 낙관적 락을 비교해서 하나를 고르고, 같은 조건으로 다시 측정할 예정입니다.
+지금은 비관적 락, 조건부 업데이트, 낙관적 락을 모두 구현했고 기본값은 비관적 락입니다. 세 방식 모두 위 두 문제가 생기지 않는 것을 테스트로 확인합니다. 부하를 걸어 비교한 뒤 하나만 남길 예정입니다.
 
 ## 기술 스택
 
@@ -32,16 +44,16 @@ Java 21, Spring Boot 4.2, Spring Data JPA, MySQL 8.4, Flyway, JUnit 5, Testconta
 
 ```
 com.omnistock
-├── stock
-│   ├── domain          Stock
-│   └── infrastructure  StockRepository
-└── order
-    ├── domain          Order, OrderLine, OrderStatus
-    ├── application     OrderService
-    └── infrastructure  OrderRepository
+├── stock          재고
+├── order          주문 생성과 취소, 락 방식
+├── product        상품 카탈로그
+├── externalorder  외부몰 주문 접수
+└── common         오류 응답, 데드락 재시도
 ```
 
-재고·주문 규칙은 `domain` 패키지에만 있습니다. `domain`은 Spring과 Hibernate를 import할 수 없고, ArchUnit 테스트가 CI에서 이걸 검사합니다. JPA 표준 애노테이션만 허용했고, 이유는 [ADR-001](docs/adr/001-jpa-mapping-on-domain.md)에 있습니다.
+기능 패키지는 `domain`(규칙), `application`(서비스와 트랜잭션), `infrastructure`(저장소), `web`(API)으로 나눕니다.
+
+업무 규칙은 `domain` 패키지에 둡니다. 조건부 업데이트의 재고 부족 판정만 SQL에 있습니다. `domain`은 Spring과 Hibernate를 import할 수 없고, ArchUnit 테스트가 CI에서 이걸 검사합니다. JPA 표준 애노테이션만 허용했고, 이유는 [ADR-001](docs/adr/001-jpa-mapping-on-domain.md)에 있습니다.
 
 ## 진행 방식
 
@@ -61,7 +73,10 @@ AI(Claude Code)도 씁니다. 스펙 006부터는 테스트와 구현을 AI가 �
 | [001-stock](docs/specs/001-stock.md) | 재고 차감과 복원 (STK-1~6) |
 | [002-order](docs/specs/002-order.md) | 주문 생성과 취소 (ORD-1~11) |
 | [003-persistence](docs/specs/003-persistence.md) | 저장소와 주문 서비스 (ORD-12, SVC-1~8, DB-1~2) |
-| [007-external-order](docs/specs/007-external-order.md) | 외부몰 주문 접수와 상품 연결. 지금은 상품 카탈로그(CAT)까지 구현 |
+| [004-concurrency](docs/specs/004-concurrency.md) | 동시 주문과 동시 취소 (CON) |
+| [005-api](docs/specs/005-api.md) | REST API와 오류 응답 |
+| [006-stock-lock-strategy](docs/specs/006-stock-lock-strategy.md) | 재고 락 방식 선택 (LOCK-1~10) |
+| [007-external-order](docs/specs/007-external-order.md) | 외부몰 주문 접수와 상품 연결. 지금은 상품 카탈로그(CAT)와 외부 주문 접수(EXT)까지 구현 |
 | [ADR-001](docs/adr/001-jpa-mapping-on-domain.md) | 도메인 클래스에 JPA 애노테이션을 바로 붙인 이유 |
 
 ## 실행
@@ -74,9 +89,9 @@ AI(Claude Code)도 씁니다. 스펙 006부터는 테스트와 구현을 AI가 �
 
 ## 다음에 할 것
 
-- 동시 주문·동시 취소 해결
-- 가상 결제 연동과 결제 상태, 멱등키
-- 부하 테스트(k6)로 락 방식별 처리량 비교
+- 외부몰 상품과 우리 상품의 연결, 사람의 승인, "확인할 일" 화면
+- 부하 테스트(k6)로 락 방식을 비교하고 하나 고르기
+- 가상 결제 연동과 결제 상태
 
 ## 개발 환경
 

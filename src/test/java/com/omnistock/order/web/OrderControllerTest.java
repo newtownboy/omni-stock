@@ -35,7 +35,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * 스펙: docs/specs/005-api.md, docs/specs/006-stock-lock-strategy.md (LOCK-8)
+ * 스펙: docs/specs/005-api.md, docs/specs/006-stock-lock-strategy.md (LOCK-8),
+ * docs/specs/007-external-order.md (EXT-W5)
  * 서비스는 목으로 두고, 요청 검증과 예외 → HTTP 응답 변환만 본다.
  */
 @WebMvcTest(OrderController.class)
@@ -125,6 +126,17 @@ class OrderControllerTest {
                     .andExpect(content().string(not(containsString("JSON parse error"))))
                     .andExpect(content().string(not(containsString("jackson"))))
                     .andExpect(content().string(not(containsString("PlaceOrderRequest"))));
+            verifyNoInteractions(orderService);
+        }
+
+        @Test
+        @DisplayName("EXT-W5: quantity가 2.5면 2로 잘라 받지 않고 400이며 서비스를 부르지 않는다")
+        void placeWithDecimalQuantity() throws Exception {
+            placeOrder("""
+                    {"lines": [{"productId": 1, "quantity": 2.5}]}
+                    """)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
             verifyNoInteractions(orderService);
         }
 

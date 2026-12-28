@@ -114,6 +114,13 @@ class ExternalOrderTest {
         }
 
         @Test
+        @DisplayName("EXT 계약: 라인 목록이 null이면 예외가 난다")
+        void createWithNullLines() {
+            assertThatThrownBy(() -> new ExternalOrder(Mall.MALL_A, "A-1", null, RECEIVED_AT))
+                    .isInstanceOf(InvalidExternalOrderException.class);
+        }
+
+        @Test
         @DisplayName("EXT-6: 상품번호를 주는 몰은 한 라인이라도 상품번호가 없으면 예외가 난다")
         void createWithoutItemNo() {
             assertThatThrownBy(() -> order(Mall.MALL_A, WATER, NO_ITEM_NO))
@@ -244,6 +251,17 @@ class ExternalOrderTest {
 
             assertThat(one.hasSameContent(two)).isFalse();
             assertThat(two.hasSameContent(one)).isFalse();
+        }
+
+        @Test
+        @DisplayName("EXT-17: 수량의 합이 같아도 라인을 나눠 담았으면 어느 쪽에서 비교해도 다른 내용이다")
+        void splitLines() {
+            ExternalOrderLine oneWater = new ExternalOrderLine("1001", "6병", "탄산수", 1);
+            ExternalOrder single = order(Mall.MALL_A, WATER);
+            ExternalOrder split = order(Mall.MALL_A, oneWater, oneWater);
+
+            assertThat(single.hasSameContent(split)).isFalse();
+            assertThat(split.hasSameContent(single)).isFalse();
         }
 
         @Test

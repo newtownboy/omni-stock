@@ -100,6 +100,17 @@ class ExternalOrderServiceTest {
     }
 
     @Test
+    @DisplayName("EXT 계약: 라인 번호는 0부터 받은 순서대로 매긴다")
+    void lineNoStartsFromZero() {
+        Long id = externalOrderService.receive(Mall.MALL_A, "A-1", List.of(COFFEE, WATER)).order().id();
+
+        assertThat(db.jdbc().queryForList(
+                "select line_no from external_order_line where external_order_id = ? order by line_no",
+                Integer.class, id)).containsExactly(0, 1);
+        assertThat(db.externalOrderLines(id)).containsExactly(COFFEE_ROW, WATER_ROW);
+    }
+
+    @Test
     @DisplayName("EXT 계약: 문자열 최대 길이와 최대 수량, 라인 100개까지 저장된다")
     void receiveWithMaxValues() {
         String orderNo = "가".repeat(50);
@@ -255,6 +266,14 @@ class ExternalOrderServiceTest {
     }
 
     @Test
+    @DisplayName("EXT 계약: 라인 목록이 null이면 예외가 나고 저장하지 않는다")
+    void receiveWithNullLines() {
+        assertThatThrownBy(() -> externalOrderService.receive(Mall.MALL_A, "A-1", null))
+                .isInstanceOf(InvalidExternalOrderException.class);
+        assertNothingStored();
+    }
+
+    @Test
     @DisplayName("EXT-9: 라인 순서만 바꿔 다시 접수하면 이미 있는 주문이고 저장된 순서는 처음 그대로다")
     void receiveAgainInDifferentLineOrder() {
         Long id = externalOrderService.receive(Mall.MALL_A, "A-1", List.of(WATER, COFFEE)).order().id();
@@ -351,6 +370,36 @@ class ExternalOrderServiceTest {
 
         assertThat(received.created()).isTrue();
         assertThat(db.externalOrderLines(received.order().id())).containsExactly(WATER_ROW, WATER_ROW);
+    }
+
+    static Stream<Arguments> splitLines() {
+        List<ExternalOrderLine> single = List.of(WATER);
+        ExternalOrderLine oneWater = new ExternalOrderLine("1001", "6병", "탄산수", 1);
+        List<ExternalOrderLine> split = List.of(oneWater, oneWater);
+        ExternalOrderLineRow oneWaterRow = new ExternalOrderLineRow("1001", "6병", "탄산수", 1);
+        return Stream.of(
+                Arguments.of("한 줄 → 두 줄", single, split, List.of(WATER_ROW)),
+                Arguments.of("두 줄 → 한 줄", split, single, List.of(oneWaterRow, oneWaterRow)));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("splitLines")
+    @DisplayName("EXT-17: 수량의 합이 같아도 라인을 나눠 담은 방식이 다르면 예외가 나고 저장된 내용은 그대로다")
+    void receiveAgainWithSplitLines(
+            String name, List<ExternalOrderLine> first, List<ExternalOrderLine> second,
+            List<ExternalOrderLineRow> storedRows) {
+        Long id = externalOrderService.receive(Mall.MALL_A, "A-1", first).order().id();
+        Map<String, Object> before = db.externalOrder(id);
+        Instant receivedAt = db.externalOrderReceivedAt(id);
+
+        assertThatThrownBy(() -> externalOrderService.receive(Mall.MALL_A, "A-1", second))
+                .isInstanceOf(ExternalOrderMismatchException.class);
+
+        assertThat(db.externalOrderCount()).isEqualTo(1);
+        assertThat(db.externalOrder(id)).isEqualTo(before);
+        assertThat(db.externalOrderReceivedAt(id)).isEqualTo(receivedAt);
+        assertThat(db.externalOrderLines(id)).containsExactlyElementsOf(storedRows);
+        assertThat(db.externalOrderLineCount()).isEqualTo(storedRows.size());
     }
 
     @Test

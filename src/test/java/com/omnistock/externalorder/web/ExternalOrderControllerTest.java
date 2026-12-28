@@ -280,6 +280,40 @@ class ExternalOrderControllerTest {
         }
 
         @Test
+        @DisplayName("EXT-W9: lines에 null이 들어 있으면 400이고 errors에 lines[0]이 있으며 서비스를 부르지 않는다")
+        void receiveWithNullLine() throws Exception {
+            receive(bodyWithLine("null"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.detail").value("요청 값이 올바르지 않습니다."))
+                    .andExpect(jsonPath("$.errors[*].field", hasItem("lines[0]")));
+            verifyNoInteractions(externalOrderService, externalOrderQueryService);
+        }
+
+        static Stream<Arguments> tooLongWithSpaceBodies() {
+            return Stream.of(
+                    Arguments.of("주문번호 50자", "externalOrderNo",
+                            body("\"MALL_A\"", quoted("1".repeat(50) + " "), lines(1))),
+                    Arguments.of("상품번호 50자", "lines[0].itemNo",
+                            bodyWithLine(line(quoted("1".repeat(50) + " "), "\"6병\"", "\"탄산수\"", "2"))),
+                    Arguments.of("옵션 200자", "lines[0].option",
+                            bodyWithLine(line("\"1001\"", quoted("가".repeat(200) + " "), "\"탄산수\"", "2"))),
+                    Arguments.of("상품명 200자", "lines[0].itemName",
+                            bodyWithLine(line("\"1001\"", "\"6병\"", quoted("가".repeat(200) + " "), "2"))));
+        }
+
+        @ParameterizedTest(name = "{0} + 공백 → {1}")
+        @MethodSource("tooLongWithSpaceBodies")
+        @DisplayName("EXT 계약: HTTP 길이는 받은 그대로 세어, 공백까지 합쳐 한도를 넘으면 400이고 서비스를 부르지 않는다")
+        void receiveWithTooLongValueIncludingSpace(String name, String field, String body) throws Exception {
+            receive(body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.errors[*].field", hasItem(field)));
+            verifyNoInteractions(externalOrderService, externalOrderQueryService);
+        }
+
+        @Test
         @DisplayName("EXT-W5: 수량이 2.5면 2로 잘라 받지 않고 400이며 서비스를 부르지 않는다")
         void receiveWithDecimalQuantity() throws Exception {
             receive(bodyWithLine(line("\"1001\"", "\"6병\"", "\"탄산수\"", "2.5")))

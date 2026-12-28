@@ -61,6 +61,18 @@ class ExternalOrderQueryServiceTest {
     }
 
     @Test
+    @DisplayName("EXT 계약: 접수할 때 돌려준 받은 시각은 마이크로초까지이고 나중에 조회한 값과 같다")
+    void receivedAtIsSameAfterReceive() {
+        // 시계가 우연히 마이크로초로 떨어지는 때가 있어 여러 번 접수한다.
+        for (int i = 0; i < 20; i++) {
+            ExternalOrder received = externalOrderService.receive(Mall.MALL_A, "A-" + i, List.of(WATER)).order();
+
+            assertThat(received.receivedAt().getNano() % 1_000).as("마이크로초 아래 자리").isZero();
+            assertThat(externalOrderQueryService.get(received.id()).receivedAt()).isEqualTo(received.receivedAt());
+        }
+    }
+
+    @Test
     @DisplayName("EXT 계약: 다시 읽은 외부 주문의 lines()도 수정할 수 없다")
     void linesAreUnmodifiable() {
         Long id = externalOrderService.receive(Mall.MALL_A, "A-1", List.of(WATER)).order().id();
